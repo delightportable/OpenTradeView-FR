@@ -1,0 +1,164 @@
+//@version=5
+//@openview-data gex
+indicator("GEX Option Walls", shorttitle="GEX", overlay=true)
+
+// ==================== 1. Paramètres ====================
+string GRP_DATA = "Source de données"
+string GRP_LEVELS = "Niveaux clés et remplacements manuels"
+string GRP_HUD = "HUD tableau de bord"
+
+bool autoFetch = input.bool(true, "Récupération auto GEX chaîne d'options temps réel", group=GRP_DATA, tooltip="À la montée ou au changement de titre US, OpenView injecte automatiquement les données temps réel Call Wall / G-Flip / Put Wall ; une fois désactivé, utilise les prix manuels ci-dessous")
+
+bool showCallWall = input.bool(true, "Afficher Call Wall · résistance", group=GRP_LEVELS)
+bool showGammaFlip = input.bool(true, "Afficher Gamma Flip · frontière long/short", group=GRP_LEVELS)
+bool showPutWall = input.bool(true, "Afficher Put Wall · support", group=GRP_LEVELS)
+
+float manualCallWall = input.float(0.0, "Prix manuel Call Wall", minval=0.0, step=0.5, group=GRP_LEVELS, tooltip="Actif uniquement si la récupération auto est désactivée et la valeur > 0")
+float manualGammaFlip = input.float(0.0, "Prix manuel G-Flip", minval=0.0, step=0.5, group=GRP_LEVELS, tooltip="Actif uniquement si la récupération auto est désactivée et la valeur > 0")
+float manualPutWall = input.float(0.0, "Prix manuel Put Wall", minval=0.0, step=0.5, group=GRP_LEVELS, tooltip="Actif uniquement si la récupération auto est désactivée et la valeur > 0")
+
+bool showHud = input.bool(true, "Afficher le tableau de bord d'état GEX", group=GRP_HUD)
+string hudPos = input.string("Bottom Right", "Position du tableau de bord", options=["Bottom Right", "Top Right", "Bottom Left", "Top Left"], group=GRP_HUD)
+int maxStrikes = input.int(6, "Nombre de niveaux d'exposition strikes affichés", minval=0, maxval=8, group=GRP_HUD)
+
+// ==================== 2. Pont de données GEX temps réel OpenView ====================
+// En fonctionnement autonome ou si l'injection n'est pas déclenchée, conserve des valeurs par défaut sûres ; à la montée OpenView, remplacé automatiquement par les données de la chaîne d'options temps réel.
+// @openview:gex-begin
+bool gexSupported = false
+float gexCallWall = na
+float gexGammaFlip = na
+float gexPutWall = na
+float gexNetM = 0.0
+float gexPcOi = na
+float gexSpot = na
+string gexRegime = "NEUTRAL"
+string gexSpotSrc = "unavailable"
+string gexFutSym = ""
+string gexNote = "En attente de l'injection GEX temps réel d'OpenView — chaîne d'options, ou désactivez la récupération auto et saisissez des prix manuels"
+int gexStrikeCount = 0
+string gexS0 = ""
+float gexV0 = 0.0
+string gexS1 = ""
+float gexV1 = 0.0
+string gexS2 = ""
+float gexV2 = 0.0
+string gexS3 = ""
+float gexV3 = 0.0
+string gexS4 = ""
+float gexV4 = 0.0
+string gexS5 = ""
+float gexV5 = 0.0
+string gexS6 = ""
+float gexV6 = 0.0
+string gexS7 = ""
+float gexV7 = 0.0
+// @openview:gex-end
+
+// ==================== 3. Calcul des prix effectifs ====================
+bool useLive = autoFetch and gexSupported
+bool hasManual = (not autoFetch) and (manualCallWall > 0 or manualGammaFlip > 0 or manualPutWall > 0)
+
+float effCall = showCallWall ? (useLive ? gexCallWall : (not autoFetch and manualCallWall > 0 ? manualCallWall : na)) : na
+float effFlip = showGammaFlip ? (useLive ? gexGammaFlip : (not autoFetch and manualGammaFlip > 0 ? manualGammaFlip : na)) : na
+float effPut = showPutWall ? (useLive ? gexPutWall : (not autoFetch and manualPutWall > 0 ? manualPutWall : na)) : na
+
+// ==================== 4. Courbes de niveaux clés sur le graphique principal (légende synchronisée en haut à gauche) ====================
+plot(effCall, "Call Wall", color=#22c55e, linewidth=2, style=plot.style_linebr, linestyle=plot.linestyle_dashed)
+plot(effFlip, "G-Flip", color=#f59e0b, linewidth=2, style=plot.style_linebr, linestyle=plot.linestyle_dotted)
+plot(effPut, "Put Wall", color=#ef4444, linewidth=2, style=plot.style_linebr, linestyle=plot.linestyle_dashed)
+
+// ==================== 5. HUD tableau de bord (Table natif, cohérent avec ASM Pro) ====================
+f_pos(string p) =>
+    p == "Top Right" ? position.top_right : p == "Bottom Left" ? position.bottom_left : p == "Top Left" ? position.top_left : position.bottom_right
+
+f_fmt(float v) =>
+    na(v) ? "--" : str.tostring(math.round(v * 100) / 100)
+
+f_bar(float v, float maxAbs) =>
+    float ratio = maxAbs > 0 ? math.min(1.0, math.abs(v) / maxAbs) : 0.0
+    int blocks = math.max(1, math.round(ratio * 8))
+    string s = v >= 0 ? "+" : "-"
+    for i = 0 to 7
+        s += i < blocks ? "█" : "·"
+    s + " " + (v >= 0 ? "+" : "") + str.tostring(v) + "M"
+
+if barstate.islast and showHud
+    if not useLive and not hasManual
+        table tEmpty = table.new(f_pos(hudPos), 2, 2, bgcolor=color.new(#0f172a, 8), frame_color=#334155, frame_width=1, border_color=#1e293b, border_width=1)
+        table.cell(tEmpty, 0, 0, "GEX", text_color=#f59e0b, bgcolor=#111827, text_size=size.small)
+        table.cell(tEmpty, 1, 0, autoFetch ? "Aucune chaîne d'options US" : "Mode manuel sans prix défini", text_color=#94a3b8, bgcolor=#111827, text_size=size.small)
+        table.cell(tEmpty, 0, 1, "Description", text_color=#94a3b8, text_size=size.tiny)
+        table.cell(tEmpty, 1, 1, gexNote, text_color=#cbd5e1, text_size=size.tiny, text_halign=text.align_left)
+    else if hasManual
+        table tMan = table.new(f_pos(hudPos), 2, 4, bgcolor=color.new(#0f172a, 8), frame_color=#334155, frame_width=1, border_color=#1e293b, border_width=1)
+        table.cell(tMan, 0, 0, "Mode GEX", text_color=#94a3b8, bgcolor=#111827, text_size=size.tiny)
+        table.cell(tMan, 1, 0, "Remplacement par prix manuel", text_color=#38bdf8, bgcolor=#111827, text_size=size.tiny)
+        table.cell(tMan, 0, 1, "Call Wall", text_color=#22c55e, text_size=size.tiny)
+        table.cell(tMan, 1, 1, f_fmt(effCall), text_color=#e2e8f0, text_size=size.tiny)
+        table.cell(tMan, 0, 2, "G-Flip", text_color=#f59e0b, text_size=size.tiny)
+        table.cell(tMan, 1, 2, f_fmt(effFlip), text_color=#e2e8f0, text_size=size.tiny)
+        table.cell(tMan, 0, 3, "Put Wall", text_color=#ef4444, text_size=size.tiny)
+        table.cell(tMan, 1, 3, f_fmt(effPut), text_color=#e2e8f0, text_size=size.tiny)
+    else
+        int showCount = math.min(maxStrikes, gexStrikeCount)
+        int totalRows = 6 + showCount
+        table tLive = table.new(f_pos(hudPos), 2, totalRows, bgcolor=color.new(#0f172a, 8), frame_color=#334155, frame_width=1, border_color=#1e293b, border_width=1)
+        string regLabel = gexRegime == "POSITIVE_GAMMA" ? "+Gamma" : gexRegime == "NEGATIVE_GAMMA" ? "-Gamma" : "Neutre"
+        color regColor = gexRegime == "POSITIVE_GAMMA" ? #22c55e : gexRegime == "NEGATIVE_GAMMA" ? #ef4444 : #94a3b8
+        string netTxt = (gexNetM >= 0 ? "+" : "") + str.tostring(gexNetM) + "M"
+        string srcTxt = gexSpotSrc == "futures_implied" ? "Hors séance (" + gexFutSym + ")" : "Spot"
+        table.cell(tLive, 0, 0, "GEX", text_color=#f59e0b, bgcolor=#111827, text_size=size.small)
+        table.cell(tLive, 1, 0, regLabel + " (" + netTxt + ")", text_color=regColor, bgcolor=#111827, text_size=size.small)
+        table.cell(tLive, 0, 1, "Call Wall", text_color=#22c55e, text_size=size.tiny)
+        table.cell(tLive, 1, 1, f_fmt(effCall), text_color=#e2e8f0, text_size=size.tiny)
+        table.cell(tLive, 0, 2, "G-Flip", text_color=#f59e0b, text_size=size.tiny)
+        table.cell(tLive, 1, 2, f_fmt(effFlip), text_color=#e2e8f0, text_size=size.tiny)
+        table.cell(tLive, 0, 3, "Put Wall", text_color=#ef4444, text_size=size.tiny)
+        table.cell(tLive, 1, 3, f_fmt(effPut), text_color=#e2e8f0, text_size=size.tiny)
+        table.cell(tLive, 0, 4, "P/C OI", text_color=#94a3b8, text_size=size.tiny)
+        table.cell(tLive, 1, 4, f_fmt(gexPcOi), text_color=#cbd5e1, text_size=size.tiny)
+        table.cell(tLive, 0, 5, srcTxt, text_color=#94a3b8, text_size=size.tiny)
+        table.cell(tLive, 1, 5, f_fmt(gexSpot), text_color=#cbd5e1, text_size=size.tiny)
+
+        float maxAbs = 0.01
+        if showCount > 0
+            maxAbs := math.max(maxAbs, math.abs(gexV0))
+        if showCount > 1
+            maxAbs := math.max(maxAbs, math.abs(gexV1))
+        if showCount > 2
+            maxAbs := math.max(maxAbs, math.abs(gexV2))
+        if showCount > 3
+            maxAbs := math.max(maxAbs, math.abs(gexV3))
+        if showCount > 4
+            maxAbs := math.max(maxAbs, math.abs(gexV4))
+        if showCount > 5
+            maxAbs := math.max(maxAbs, math.abs(gexV5))
+        if showCount > 6
+            maxAbs := math.max(maxAbs, math.abs(gexV6))
+        if showCount > 7
+            maxAbs := math.max(maxAbs, math.abs(gexV7))
+
+        if showCount > 0
+            table.cell(tLive, 0, 6, gexS0, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 6, f_bar(gexV0, maxAbs), text_color=gexV0 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 1
+            table.cell(tLive, 0, 7, gexS1, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 7, f_bar(gexV1, maxAbs), text_color=gexV1 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 2
+            table.cell(tLive, 0, 8, gexS2, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 8, f_bar(gexV2, maxAbs), text_color=gexV2 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 3
+            table.cell(tLive, 0, 9, gexS3, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 9, f_bar(gexV3, maxAbs), text_color=gexV3 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 4
+            table.cell(tLive, 0, 10, gexS4, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 10, f_bar(gexV4, maxAbs), text_color=gexV4 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 5
+            table.cell(tLive, 0, 11, gexS5, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 11, f_bar(gexV5, maxAbs), text_color=gexV5 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 6
+            table.cell(tLive, 0, 12, gexS6, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 12, f_bar(gexV6, maxAbs), text_color=gexV6 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)
+        if showCount > 7
+            table.cell(tLive, 0, 13, gexS7, text_color=#94a3b8, text_size=size.tiny)
+            table.cell(tLive, 1, 13, f_bar(gexV7, maxAbs), text_color=gexV7 >= 0 ? #22c55e : #ef4444, text_size=size.tiny, text_halign=text.align_left)

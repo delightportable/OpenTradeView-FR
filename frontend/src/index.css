@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --tv-bg: #131722;
+  --tv-panel: #1e222d;
+  --tv-panel-hover: #2a2e39;
+  --tv-border: #2a2e39;
+  --tv-text: #d1d4dc;
+  --tv-text-muted: #787b86;
+  --tv-accent: #2962ff;
+  --tv-up: #26a69a;
+  --tv-down: #ef5350;
+}
+
+html.theme-light {
+  --tv-bg: #ffffff;
+  --tv-panel: #f8f9fd;
+  --tv-panel-hover: #eef0f6;
+  --tv-border: #e0e3eb;
+  --tv-text: #131722;
+  --tv-text-muted: #6a6d78;
+  --tv-accent: #2962ff;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--tv-bg);
+  color: var(--tv-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+button,
+select,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+.h-app-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-px {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+@keyframes tv-flash-up {
+  0% {
+    background-color: rgba(38, 166, 154, 0.32);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes tv-flash-down {
+  0% {
+    background-color: rgba(239, 83, 80, 0.32);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-flash-up {
+  animation: tv-flash-up 650ms ease-out;
+}
+
+.animate-flash-down {
+  animation: tv-flash-down 650ms ease-out;
+}
+
+/* Barres de défilement fines */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 123, 134, 0.35);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 123, 134, 0.6);
+}

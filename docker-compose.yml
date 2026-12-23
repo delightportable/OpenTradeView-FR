@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: openview-backend
+    restart: unless-stopped
+    environment:
+      OPENVIEW_PORT: "8088"
+      OPENVIEW_DB_PATH: "/app/data/openview.db"
+      OPENVIEW_ACCESS_PASSWORD: "${OPENVIEW_ACCESS_PASSWORD:-}"
+      OPENVIEW_ARCHIVE_INTERVAL_SEC: "${OPENVIEW_ARCHIVE_INTERVAL_SEC:-300}"
+      OPENVIEW_STREAM_INTERVAL_SEC: "${OPENVIEW_STREAM_INTERVAL_SEC:-5}"
+      OPENVIEW_ENABLE_YAHOO_WS: "${OPENVIEW_ENABLE_YAHOO_WS:-true}"
+      OPENVIEW_BAR_SYNC_INTERVAL_SEC: "${OPENVIEW_BAR_SYNC_INTERVAL_SEC:-45}"
+      OPENVIEW_ENABLE_OVERNIGHT_BACKFILL: "${OPENVIEW_ENABLE_OVERNIGHT_BACKFILL:-true}"
+      OPENVIEW_ENABLE_OKX_WS: "${OPENVIEW_ENABLE_OKX_WS:-true}"
+      OPENVIEW_ALERT_INTERVAL_SEC: "${OPENVIEW_ALERT_INTERVAL_SEC:-5}"
+      OPENVIEW_QUANT_INTERVAL_SEC: "${OPENVIEW_QUANT_INTERVAL_SEC:-10}"
+      OPENVIEW_QUANT_SECRET: "${OPENVIEW_QUANT_SECRET:-}"
+      OPENVIEW_ENABLE_BACKGROUND_TASKS: "${OPENVIEW_ENABLE_BACKGROUND_TASKS:-true}"
+      OPENVIEW_CORS_ORIGINS: "${OPENVIEW_CORS_ORIGINS:-*}"
+      FEISHU_WEBHOOK_URL: "${FEISHU_WEBHOOK_URL:-}"
+      FEISHU_WEBHOOK_SECRET: "${FEISHU_WEBHOOK_SECRET:-}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+      TELEGRAM_API_BASE: "${TELEGRAM_API_BASE:-https://api.telegram.org}"
+    volumes:
+      - ./data:/app/data
+
+  web:
+    build:
+      context: ./frontend
+    container_name: openview-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${OPENVIEW_PORT:-8088}:80"
