@@ -10,7 +10,7 @@ import { ModalShell } from "./ui/Primitives";
 const COMMON_TF = [
   { label: "Suivre le graphique principal", value: "" }, { label: "1 min", value: "1" }, { label: "5 min", value: "5" },
   { label: "15 min", value: "15" }, { label: "30 min", value: "30" }, { label: "1 heure (60)", value: "60" },
-  { label: "4 heures (240)", value: "240" }, { label: "Daily (D)", value: "D" }, { label: "Hebdomadaire (W)", value: "W" },
+  { label: "4 heures (240)", value: "240" }, { label: "Daily (D)", value: "D" }, { label: "Hebdo (W)", value: "W" },
 ];
 
 export function PineInputsModal() {

@@ -17,7 +17,7 @@ export const ALL_INTERVALS: Array<{ value: Interval; label: string; group: strin
   { value: "30m", label: "30 min", group: "Minutes" }, { value: "1h", label: "1 h", group: "Heures" },
   { value: "2h", label: "2 h", group: "Heures" }, { value: "4h", label: "4 h", group: "Heures" },
   { value: "6h", label: "6 h", group: "Heures" }, { value: "12h", label: "12 h", group: "Heures" },
-  { value: "1d", label: "Daily", group: "Jour/semaine/mois" }, { value: "1wk", label: "Hebdomadaire", group: "Jour/semaine/mois" },
+  { value: "1d", label: "Daily", group: "Jour/semaine/mois" }, { value: "1wk", label: "Hebdo", group: "Jour/semaine/mois" },
   { value: "1mo", label: "Mensuel", group: "Jour/semaine/mois" },
 ];
 const CHART_STYLE_GROUPS: Array<Array<{ value: ChartStyle; label: string; badge?: string }>> = [
